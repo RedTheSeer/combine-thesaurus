@@ -33,7 +33,7 @@ Windows may warn that it doesn't recognise the program, because it isn't signed 
 
 ## How light is it?
 
-Each download is about 13 MB, and nearly all of that is the dictionary. The desktop version is one file with no installer, no browser hiding inside it and no libraries to fetch. On Linux it was measured using about 4 MB of memory, and no processor at all while it sits there.
+Each download is about 13 MB, and nearly all of that is the dictionary. The desktop version is one file with no installer, no browser hiding inside it and no libraries to fetch. Measured while running, it uses a steady 8.4 MB of memory on Windows and about 4 MB on Linux. On Linux it was also checked for processor use while it sits there: none.
 
 ## Licence
 
