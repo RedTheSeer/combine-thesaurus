@@ -6,7 +6,9 @@ Put in two words. Get a map of the words that live where they collide.
 
 *Velvet + thunder* gives you **panther**. *Funeral + party* gives you **last respects**. *Butcher + lullaby* gives you **massacre**.
 
-It's an Android app, and it works entirely offline. It has no internet permission, so nothing you type goes anywhere.
+It runs on Android, Windows and Linux, entirely offline. Nothing you type goes anywhere.
+
+![The same thing on Windows and Linux](docs/desktop.png)
 
 ## What it does
 
@@ -19,7 +21,19 @@ It's an Android app, and it works entirely offline. It has no internet permissio
 
 ## Get it
 
-Download the APK from the Releases page, open it on your phone, and allow the install when Android asks. It needs Android 7 or newer.
+From the Releases page:
+
+| | Download | Needs |
+| --- | --- | --- |
+| **Android** | `Combine-Thesaurus.apk` | Android 7 or newer. Open it and allow the install when asked. |
+| **Windows** | `Combine-Thesaurus-Windows.exe` | Windows 7 or newer, 32 or 64-bit. Nothing to install, just run it. |
+| **Linux** | `Combine-Thesaurus-Linux.tar.gz` | 64-bit PC, any distro, with X11 or XWayland. Unpack and run `combine-thesaurus`. `install.sh` adds it to your menu if you want. |
+
+Windows may warn that it doesn't recognise the program, because it isn't signed by a company. Choose **More info**, then **Run anyway**.
+
+## How light is it?
+
+Each download is about 13 MB, and nearly all of that is the dictionary. The desktop version is one file with no installer, no browser hiding inside it and no libraries to fetch. On Linux it was measured using about 4 MB of memory, and no processor at all while it sits there.
 
 ## Licence
 
@@ -27,14 +41,15 @@ Download the APK from the Releases page, open it on your phone, and allow the in
 
 **The dictionary file, `data/words.bin`, is separate.** It's built from share-alike sources, so it is under CC BY-SA 4.0. Credits and details are in [data/README.md](data/README.md).
 
-The Lexend typeface inside the app is under the SIL Open Font License. Every other notice is in [licences](licences).
+The Lexend typeface inside the app is under the SIL Open Font License, and the desktop version's phonetic letters come from DejaVu Sans. Every other notice is in [licences](licences).
 
 ## How it's put together
 
 | Folder or file | What's in it |
 | --- | --- |
 | `rs/` | The Rust: dictionary reader, spelling, pairing, made-up words, pronunciation |
-| `app/` | The screen (one HTML page) and the small Java shell Android needs to start |
+| `app/` | The phone's screen (one HTML page) and the small Java shell Android needs to start |
+| `desktop/` | The Windows and Linux app: its own drawing, its own text, no toolkit |
 | `data/words.bin` | The dictionary |
 | `get-data.sh`, `prep.py` | How the dictionary was made |
 
@@ -49,7 +64,9 @@ sudo apt install rustc-1.97 cargo-1.97 rust-1.97-src clang lld aapt apksigner zi
 KEY_PASS=pick-a-password ./build-apk.sh
 ```
 
-The first build makes its own signing key, `key.jks`. Git ignores it. Keep yours private, and keep a backup, because updates only install over an app signed with the same key.
+For Windows and Linux: `sudo apt install gcc-mingw-w64-i686 musl-tools python3-pil python3-cairocffi`, then `./build-desktop.sh`.
+
+The first Android build makes its own signing key, `key.jks`. Git ignores it. Keep yours private, and keep a backup, because updates only install over an app signed with the same key.
 
 To try pairs without a phone: `cd rs && cargo run --release --example try velvet thunder`
 

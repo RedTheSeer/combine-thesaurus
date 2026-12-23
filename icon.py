@@ -9,4 +9,8 @@ def draw(n,scale,bg):
     x.set_line_width(3.4);x.set_line_cap(c.LINE_CAP_ROUND);x.set_source_rgb(1,.48,.165);x.move_to(0,8);x.line_to(0,24);x.stroke()
     circ(0,24,5,'f6ecff');x.fill()
     return s
+import sys
+if len(sys.argv)>1: # the Windows icon
+    from PIL import Image
+    s=draw(256,1.45,True);Image.frombuffer('RGBA',(256,256),bytes(s.get_data()),'raw','BGRA',s.get_stride(),1).save(sys.argv[1],sizes=[(16,16),(24,24),(32,32),(48,48),(256,256)]);sys.exit()
 draw(432,1,False).write_to_png('app/res/drawable-xxxhdpi/icon_front.png');draw(192,1.45,True).write_to_png('app/res/mipmap-xxxhdpi/icon.png')

@@ -1,8 +1,9 @@
 //! Combine thesaurus: two words in, a map of words out. No network, no standard library on Android.
-#![cfg_attr(target_os = "android", no_std)]
+#![cfg_attr(any(target_os = "android", feature = "bare"), no_std)]
 extern crate alloc;
 pub mod blend;
 pub mod db;
+#[cfg(any(target_os = "android", feature = "jni"))]
 pub mod jni;
 pub mod meaning;
 pub mod mine;

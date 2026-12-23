@@ -105,8 +105,12 @@ ent={w:o for w,o in ent.items() if wv(w,o) is not None and (' ' not in w or o['l
 M=np.stack([unit(wv(w,ent[w])) for w in words]);mean=M.mean(0);X=M-mean
 _,_,Vt=np.linalg.svd(X[np.random.RandomState(0).permutation(len(X))[:12000]],full_matrices=False);K=128;B=Vt[:K]
 df=collections.Counter(t for o in ent.values() for s in o['s'] for t in set(s.toks));N=sum(df.values())
+# turned at random so no single number carries more than its share, then kept to 4 bits each
+B=(np.linalg.qr(np.random.RandomState(7).normal(size=(K,K)))[0]@B).astype(np.float32)
+STEP=.0352
 def proj(v):
-    v=unit((unit(v)-mean)@B.T);return np.clip(np.round(v*320),-127,127).astype(np.int8).tobytes()
+    q=np.clip(np.round(unit((unit(v)-mean)@B.T)/STEP),-7,7).astype(int)&15
+    return (q[0::2]|q[1::2]<<4).astype(np.uint8).tobytes()
 ids={w:i for i,w in enumerate(words)}
 alias={}
 for w,o in ent.items():
@@ -119,25 +123,57 @@ for f in pron:
             m=gb(m.replace('_',' '))
             if m in ids and m!=f:alias[f]=ids[m];break
 print('kept',len(words),'aliases',len(alias))
-out=bytearray();S=lambda s:struct.pack('<H',len(s.encode()))+s.encode()
-recs=[];flag=0;cnt=0
+# Text packing: the 126 commonest pairs of letters, then pairs of pairs, each get a single byte. Undoing it takes one small table.
+def small(n):return bytes([n]) if n<255 else b'\xff'+struct.pack('<H',n)
+S=lambda s:small(len(s.encode()))+s.encode()
+texts=[t for w in words for t in ([ent[w]['lit'][0],ent[w]['lit'][1]] if ent[w]['lit'] else ['',''])+[x for z in ent[w]['s'] for x in(z.df,z.ex)]]
+raw=b'\0'.join(b''.join(bytes([c]) if c<128 else bytes([1,c]) for c in t.encode()) for t in texts)+b'\0'
+A=np.frombuffer(raw,np.uint8).astype(np.int32);pairs=[]
+for code in range(128,254):
+    ok=(A[:-1]>1)&(A[1:]>1);prev=np.concatenate([[False],A[:-1]==1]);ok&=~prev[:-1]
+    c=np.bincount((A[:-1]*256+A[1:])[ok],minlength=65536);x,y=divmod(int(c.argmax()),256);pairs.append((x,y))
+    hit=np.flatnonzero(ok&(A[:-1]==x)&(A[1:]==y))
+    if x==y:
+        keep=[];last=-2
+        for h in hit.tolist():
+            if h!=last+1:keep.append(h);last=h
+        hit=np.array(keep,dtype=int)
+    A[hit]=code;A=np.delete(A,hit+1)
+packed=A.astype(np.uint8).tobytes().split(b'\0');assert len(packed)==len(texts)+1
+def undo(b):
+    o=bytearray();st=list(reversed(b))
+    while st:
+        c=st.pop()
+        if c==1:o.append(st.pop())
+        elif c<128:o.append(c)
+        else:
+            x,y=pairs[c-128];st+=[y,x]
+    return o.decode()
+assert all(undo(packed[i])==texts[i] for i in range(0,len(texts),97))
+print('text',len(raw)/1e6,'->',sum(map(len,packed))/1e6)
+P=iter(packed);T=lambda:(lambda b:small(len(b))+b)(next(P))
+recs=[];cnt=0
 for w in words:
     o=ent[w];r=bytearray();hasex=bool(o['lit']) or any(s.ex for s in o['s'])
     cand=hasex and not o['slur'] and w not in block and o['z']<5.3
     cnt+=cand
-    r+=bytes([(1 if cand else 0)|(2 if count(w,o) else 0),int(o['z']*30),len(o['s'])])+proj(wv(w,o))+S(w)+S(o['p'])
-    r+=S(o['lit'][0] if o['lit'] else '')+S(o['lit'][1] if o['lit'] else '')
+    r+=bytes([(1 if cand else 0)|(2 if count(w,o) else 0),int(o['z']*30),len(o['s'])])+proj(wv(w,o))+S(w)+S(o['p'])+T()+T()
     base=unit(wv(w,o))
     for s in o['s']:
         g=sum((V[t]/np.linalg.norm(V[t])/np.sqrt(1+df[t]) for t in s.toks if t in V),np.zeros(300,np.float32))
-        r+=bytes([['noun','verb','adjective','adverb'].index(s.pos)|s.lex<<2])+proj(unit(g)+.6*base if g.any() else base)+S(s.df)+S(s.ex)
+        r+=bytes([['noun','verb','adjective','adverb'].index(s.pos)|s.lex<<2])+proj(unit(g)+.6*base if g.any() else base)+T()+T()
     recs.append(bytes(r))
 print('candidates',cnt)
-al=sorted(alias.items());ab=[S(k)+struct.pack('<I',v) for k,v in al]
+al=sorted(alias.items());ab=[S(k)+struct.pack('<I',v)[:3] for k,v in al]
+# where each record starts: a full address every 16 records, lengths in between are walked by 2-byte steps
 def table(rs):
-    off=[];p=0
-    for r in rs:off.append(p);p+=len(r)
-    return struct.pack('<I',len(rs))+struct.pack(f'<{len(rs)}I',*off)+b''.join(rs)
-t1=table(recs);t2=table(ab)
-open(H+'words.bin','wb').write(b'CTH1'+struct.pack('<II',K,12+len(t1))+t1+t2)
-print('size',(12+len(t1)+len(t2))/1e6)
+    assert max(map(len,rs))<65536
+    big=[];sm=[];p=0
+    for i,r in enumerate(rs):
+        if i%16==0:big.append(p)
+        assert p-big[-1]<65536;sm.append(p-big[-1]);p+=len(r)
+    return struct.pack('<I',len(rs))+struct.pack(f'<{len(big)}I',*big)+struct.pack(f'<{len(sm)}H',*sm)+b''.join(rs)
+t1=table(recs);t2=table(ab);book=b''.join(bytes(p) for p in pairs)
+head=12+len(book)
+open(H+'words.bin','wb').write(b'CTH2'+struct.pack('<II',K,head+len(t1))+book+t1+t2)
+print('size',(head+len(t1)+len(t2))/1e6)

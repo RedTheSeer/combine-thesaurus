@@ -7,6 +7,6 @@ for t in aarch64-linux-android:arm64-v8a:aarch64-linux-android armv7-linux-andro
   U=$(echo $rt | tr a-z- A-Z_)
   printf '#!/bin/sh\nargs=""; for a in "$@"; do case "$a" in -ldl|-llog|-lgcc|-lunwind) ;; *) args="$args $a";; esac; done\nexec clang --target=%s -fuse-ld=lld -nostdlib -L%s/stub/%s $args\n' $ct $H $abi > stub/$abi/clang.sh; chmod +x stub/$abi/clang.sh
   export CARGO_TARGET_${U}_LINKER=$H/stub/$abi/clang.sh CARGO_TARGET_${U}_RUSTFLAGS="-C link-arg=-Wl,-z,max-page-size=16384 -C link-arg=-Wl,--no-undefined"
-  (cd rs && cargo build --release --lib --target $rt -Zbuild-std=core,alloc -Zbuild-std-features=)
+  (cd rs && cargo rustc --release --lib --crate-type cdylib --target $rt -Zbuild-std=core,alloc -Zbuild-std-features=)
   cp rs/target/$rt/release/libcombine.so app/lib/$abi/
 done

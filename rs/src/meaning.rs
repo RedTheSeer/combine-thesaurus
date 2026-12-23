@@ -104,7 +104,7 @@ fn ing(v: &str) -> String {
 /// The first clause of a dictionary meaning, if it's short and reads on its own.
 fn gist(s: &Sense) -> Option<String> {
     let (mut o, mut deep) = (String::new(), 0);
-    for c in s.def.chars() { match c { '(' => deep += 1, ')' => deep -= 1, ';' | ':' if deep == 0 => break, c if deep == 0 => if c != ' ' || !o.ends_with(' ') { o.push(c) }, _ => {} } }
+    for c in s.def.get().chars() { match c { '(' => deep += 1, ')' => deep -= 1, ';' | ':' if deep == 0 => break, c if deep == 0 => if c != ' ' || !o.ends_with(' ') { o.push(c) }, _ => {} } }
     let o = String::from(o.trim().trim_end_matches(',').trim());
     let fits = (10..=62).contains(&o.len()) && !o.contains(" or ") && !o.contains('"') && !o.contains("etc");
     let starts = |l: &[&str]| l.iter().any(|p| o.starts_with(p));
@@ -112,7 +112,7 @@ fn gist(s: &Sense) -> Option<String> {
     if fits && reads { Some(o) } else { None }
 }
 fn a(word: &str, vowel: bool, count: bool) -> String { if !count { String::from(word) } else if vowel { format!("an {word}") } else { format!("a {word}") } }
-fn pick<'a>(t: &Word<'a>, va: &[u8], vb: &[u8]) -> Sense<'a> { t.senses()[best_sense(t, va, vb, 0.05, false).map_or(0, |s| s.0)] }
+fn pick<'a>(t: &Word<'a>, va: &[u8], vb: &[u8]) -> Sense<'a> { t.sense(best_sense(t, va, vb, 0.05, false).map_or(0, |s| s.0)) }
 fn hash(s: &str) -> usize { s.bytes().fold(2166136261u32, |h, c| (h ^ c as u32).wrapping_mul(16777619)) as usize }
 
 pub fn write(x: &Word, y: &Word, w: &str, va: &[u8], vb: &[u8], ph: &[Ph], said: &mut Vec<&'static str>) -> Meaning {

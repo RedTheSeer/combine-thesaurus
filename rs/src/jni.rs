@@ -31,7 +31,7 @@ pub unsafe extern "system" fn Java_app_combine_Engine_pair(e: Env, _c: Obj, buf:
         let (a, b) = (read(e, a), read(e, b));
         match Db::open(d) { Some(db) => {
             let own = mine::read(&db, &String::from_utf8_lossy(&read(e, own)));
-            pair::pair(&db.with(&own), &String::from_utf8_lossy(&a), &String::from_utf8_lossy(&b), seed as u32)
+            pair::json(&pair::pair(&db.with(&own), &String::from_utf8_lossy(&a), &String::from_utf8_lossy(&b), seed as u32))
         } None => String::from("{\"broken\":1}") }
     };
     give(e, &out)

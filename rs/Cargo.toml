@@ -3,7 +3,11 @@ name = "combine"
 version = "1.0.0"
 edition = "2021"
 [lib]
-crate-type = ["cdylib", "rlib", "staticlib"]
+crate-type = ["rlib"]
+[features]
+jni = []
+# no standard library: used by the small Windows and Linux builds
+bare = []
 [profile.release]
 opt-level = 3
 lto = true

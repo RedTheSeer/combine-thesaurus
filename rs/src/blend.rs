@@ -13,13 +13,13 @@ fn kin(db: &Db, me: usize) -> Vec<(usize, f32)> {
         if i == me || !db.good(i) || db.zipf(i) < 2.6 { continue }
         let n = db.name(i);
         if matches!(n, "slave" | "slavery" | "enslave") { continue } // not joke material
-        if n.ends_with("ly") && db.get(i).senses().iter().all(|s| s.pos == 3) || !(4..=9).contains(&n.len()) || !n.bytes().all(|c| c.is_ascii_lowercase()) { continue }
+        if n.ends_with("ly") && db.get(i).senses().all(|s| s.pos == 3) || !(4..=9).contains(&n.len()) || !n.bytes().all(|c| c.is_ascii_lowercase()) { continue }
         let s = near(v, db.vec(i));
         if s > 0.42 { o.push((i, s)) }
     }
     o.sort_by(|a, b| b.1.total_cmp(&a.1));
     o.truncate(9);
-    if db.name(me).bytes().all(|c| c.is_ascii_lowercase()) && db.name(me).len() <= 11 && !db.get(me).senses().iter().all(|s| s.pos == 3) { o.insert(0, (me, 1.0)) }
+    if db.name(me).bytes().all(|c| c.is_ascii_lowercase()) && db.name(me).len() <= 11 && !db.get(me).senses().all(|s| s.pos == 3) { o.insert(0, (me, 1.0)) }
     o
 }
 pub fn coin(db: &Db, a: usize, b: usize, rng: &mut Rng, wild: f32) -> Vec<Coined> {
@@ -27,7 +27,7 @@ pub fn coin(db: &Db, a: usize, b: usize, rng: &mut Rng, wild: f32) -> Vec<Coined
     let mut found: Vec<Join> = Vec::new(); // score, word, x, cut in x, y, start in y, letters shared
     for (p, q) in [(&ka, &kb), (&kb, &ka)] { for &(xi, xs) in p.iter() { for &(yi, ys) in q.iter() {
         let (x, y) = (db.name(xi).as_bytes(), db.name(yi).as_bytes());
-        if xi == yi || !db.get(yi).senses().iter().any(|s| s.pos < 3) { continue }
+        if xi == yi || !db.get(yi).senses().any(|s| s.pos < 3) { continue }
         let base = (xs + ys) * 1.6;
         let mut offer = |cut: usize, from: usize, k: usize, s: f32| {
             let (kx, ky) = (cut as f32 / x.len() as f32, (y.len() - from) as f32 / y.len() as f32);
