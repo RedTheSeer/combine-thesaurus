@@ -1,0 +1,11 @@
+# signing keys never go in here
+*.jks
+*.keystore
+target/
+out/
+stub/
+app/lib/
+app/assets/words.bin
+data/raw/
+*.apk
+rustc-ice*
