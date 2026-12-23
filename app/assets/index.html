@@ -137,6 +137,7 @@ const starters=[{a:'grief',b:'laughter',words:[
 ['new','moonmould','noun','/ˈmuːnməʊld/','MOON-mohld','Pale fuzz that only grows on things left out overnight.','The scarecrow had a beard of moonmould by October.']].map(row)}];
 const luck=['velvet','thunder','butcher','lullaby','static','honey','teeth','cathedral','tantrum','fog','sequin','bruise','engine','ghost','gossip','rust','carnival','hunger','glitter','oath','puddle','wolf','biscuit','doom'];
 
+let look=0,drawn='';
 let mine=[],editing=null,gone=null;try{mine=JSON.parse(localStorage.getItem('combine.mine'))||[]}catch{}
 let maps=[];try{maps=JSON.parse(localStorage.getItem('combine.maps'))||[]}catch{}
 let cur=null,nodes=[],busy=false,ctl=null,W=0,H=0,tH=0,sep=0,vsep=0,tsep=0,R=0,raf=0,last=0;
@@ -192,10 +193,12 @@ function layout(){
   W=stage.clientWidth;R=Math.min(W/3.56,150);tsep=R*(busy?1.12:1.56);if(!sep)sep=tsep;
   const gap=12,wide=W>=820,top=2*R+(wide?44:40);
   const of=g=>nodes.filter(n=>n.g===g&&!n.hub);
-  const size=(n,max,full)=>{n.head.style.maxWidth=(n.open?full:max)+'px';
+  const size=(n,max,full)=>{const key=max+':'+look;if(!n.open&&n.key===key){n.tw=n.cw;n.th=n.ch;return} // a closed word never changes size, so measure it once
+    n.head.style.maxWidth=(n.open?full:max)+'px';
     if(n.open){n.tw=full;n.body.style.width=full+'px';n.body.style.top=n.head.offsetHeight+'px';n.th=n.head.offsetHeight+n.body.offsetHeight}
     else{n.tw=n.head.offsetWidth;n.th=n.head.offsetHeight}
-    if(n.edge){n.tw+=n.open?0:4;n.th+=4}};
+    if(n.edge){n.tw+=n.open?0:4;n.th+=4}
+    n.key=n.open?'':key;n.cw=n.tw;n.ch=n.th};
   // two lanes that share one strip; an open card takes the whole strip
   function lanes(L,Rr,x0,w,yL,yR,spread){
     const half=(w-gap)/2;
@@ -272,20 +275,24 @@ function tick(now){
 function draw(){
   stage.style.height=H+'px';
   const xa=W/2-sep/2,xb=W/2+sep/2,hy=Math.sqrt(Math.max(0,R*R-sep*sep/4)),by=R+hy;
+  const pose=W+' '+R+' '+sep.toFixed(2);if(pose!==drawn){drawn=pose;
   for(const[c,x]of[['ca',xa],['cb',xb]]){$(c).setAttribute('cx',x);$(c).setAttribute('cy',R);$(c).setAttribute('r',R)}
   $('lens').setAttribute('d',`M${W/2} ${R-hy}A${R} ${R} 0 0 1 ${W/2} ${by}A${R} ${R} 0 0 1 ${W/2} ${R-hy}Z`);
   const iw=Math.max(60,sep-(W<500?26:54)),lens=R-sep/2;
   $('wa').style.cssText+=`;width:${iw}px;left:${W/2-lens-iw-3}px;top:${R-36}px`;
   $('wb').style.cssText+=`;width:${iw}px;left:${W/2+lens+3}px;top:${R-36}px`;
   $('go').style.left=W/2-34+'px';$('go').style.top=Math.min(by,2*R-24)-34+'px';
+  }
   nodes.forEach(n=>{
-    n.el.style.cssText=`transform:translate(${n.x}px,${n.y}px) scale(${Math.max(0,n.s)});width:${n.w}px;height:${n.h}px`;
+    const t=`translate(${n.x.toFixed(1)}px,${n.y.toFixed(1)}px) scale(${Math.max(0,n.s).toFixed(3)})`,w=n.w.toFixed(1),hh=n.h.toFixed(1),st=n.el.style; // only touch what moved
+    if(t!==n.t)st.transform=n.t=t;if(w!==n.pw){n.pw=w;st.width=w+'px'}if(hh!==n.ph){n.ph=hh;st.height=hh+'px'}
     let px,py;const h=n.hub?null:hubOf(n.g);
     if(h){px=h.x+h.w/2;py=h.y+h.h/2}
     else if(n.g==='a'){px=xa;py=R*1.7}else if(n.g==='b'){px=xb;py=R*1.7}
     else{const t=n.g==='new'&&hubOf('both');px=W/2;py=t?t.y+t.h/2:R*1.7}
     const over=px>n.x+8&&px<n.x+n.w-8,cx=n.x+n.w/2,my=n.y+Math.min(n.h,46)/2;
-    n.line.setAttribute('d',over?`M${px} ${py}C${px} ${(py+n.y)/2} ${cx} ${(py+n.y)/2} ${cx} ${n.y+10}`:`M${px} ${py}V${Math.max(py,my-34)}Q${px} ${my} ${px<n.x?n.x+12:n.x+n.w-12} ${my}`);
+    const path=over?`M${px} ${py}C${px} ${(py+n.y)/2} ${cx} ${(py+n.y)/2} ${cx} ${n.y+10}`:`M${px} ${py}V${Math.max(py,my-34)}Q${px} ${my} ${px<n.x?n.x+12:n.x+n.w-12} ${my}`;
+    if(path!==n.path)n.line.setAttribute('d',n.path=path);
   });
 }
 function reveal(n){const y=stage.getBoundingClientRect().top+n.ty,vh=innerHeight,b=y+n.th+20;
@@ -306,7 +313,7 @@ async function pair(){
   const seed=same()?1+(Math.random()*1e9|0):0;
   document.activeElement?.blur();ctl?.abort();const me=ctl=new AbortController,off=()=>me.signal.aborted;
   setBusy(true);clear();cur=null;layout();say('Pairing '+a+' with '+b+'…');
-  await wait(280);if(off())return;
+  await wait(50);if(off())return;
   const r=JSON.parse(Phone.pair(a,b,seed,forRust())); // over to Rust
   if(r.words){
     $('wa').value=r.a;$('wb').value=r.b;fit();cur={a:r.a,b:r.b,words:r.words};
@@ -315,7 +322,7 @@ async function pair(){
     chips();setBusy(false);face();
     const fix=[[a,r.a],[b,r.b]].filter(([x,y])=>x.toLowerCase()!==y.toLowerCase()).map(([x,y])=>'“'+x+'” as '+y);
     say((fix.length?'Read '+fix.join(' and ')+'. ':'')+'Tap anything in the map to open it.');
-    for(const d of r.words){put(d);layout();await wait(45);if(off())return}
+    for(const d of r.words){put(d);layout();await wait(24);if(off())return}
   }else{setBusy(false);layout();face();
     if(r.unknown){say(mineOf(r.unknown)?'I can’t tell where “'+r.unknown+'” belongs. Give it a meaning made of ordinary words.':'“'+r.unknown+'” isn’t in here, and nothing close is either. Try a plainer word, or teach it this one.');const u=r.unknown;$('teach').hidden=false;$('teach').onclick=()=>{openBook();form(mineOf(u)||{w:u})};0}
     else say('The dictionary didn’t load. Reinstalling the app should sort it.')}
@@ -327,8 +334,8 @@ for(const i of['wa','wb']){$(i).oninput=()=>{fit();face()};$(i).onfocus=()=>$(i)
 self.theme=()=>document.documentElement.dataset.theme=Phone.dark()?'dark':'light';
 self.closeCard=()=>{if(!$('dict').hidden){if($('df').hidden)shut();else $('df').hidden=true;return true}const n=nodes.find(n=>n.open);if(n)n.head.click();return !!n}; // the phone's back button
 theme();saveMine();chips();show(maps[0]||starters[0]);
-let pw=0;const ro=new ResizeObserver(()=>{if(stage.clientWidth!==pw){pw=stage.clientWidth;layout();fit()}});ro.observe(stage);
-document.fonts?.ready.then(()=>layout());
+let pw=0;const ro=new ResizeObserver(()=>{if(stage.clientWidth!==pw){pw=stage.clientWidth;look++;layout();fit()}});ro.observe(stage);
+document.fonts?.ready.then(()=>{look++;layout()});
 }
 </script>
 </body></html>
