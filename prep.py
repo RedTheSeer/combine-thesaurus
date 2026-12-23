@@ -26,7 +26,8 @@ def P(w):
     return ' '.join(ps)
 bad=re.compile(r'offensive|slur|derogat|disparag|\bcontempt.*(black|jew|race|homosex)|obscene terms for (female|male) homo',re.I)
 block=set('''rape rapist raping molest molester molestation paedophile pedophile paedophilia pedophilia incest lynch lynching holocaust genocide negro negroid mongoloid retard retarded tranny shemale faggot dyke nigger nigga kike spic chink wop gook coon darky squaw cripple spastic spaz mulatto half-caste oriental eskimo gypsy gyp cunt ejaculate coitus fornication intercourse suicide suicidal nazi'''.split())
-Sense=collections.namedtuple('S','pos df ex toks')
+Sense=collections.namedtuple('S','pos df ex toks lex')
+LEX='adj.all adj.pert adv.all noun.Tops noun.act noun.animal noun.artifact noun.attribute noun.body noun.cognition noun.communication noun.event noun.feeling noun.food noun.group noun.location noun.motive noun.object noun.person noun.phenomenon noun.plant noun.possession noun.process noun.quantity noun.relation noun.shape noun.state noun.substance noun.time'.split()
 POS={'n':'noun','v':'verb','a':'adjective','s':'adjective','r':'adverb'}
 ent={};stop=set("a an the of or and to in on for with by from as at is are be been being that this it its his her their your one's who which when where not no any some used something someone somebody one person having made make being etc especially very more most than into out up off over other such also often usually so if has have do does you he she they we i but can may will would was were".split())
 def uses(e,l,pos):
@@ -53,10 +54,22 @@ for lem in sorted(set(wn.all_lemma_names())):
             if uses(e.lower(),lem.replace('_',' '),s.pos()) and 12<len(e)<150:
                 if ex is None or abs(len(e)-60)<abs(len(ex)-60):ex=e
         toks=[t for t in re.findall('[a-z]+',(df+' '+' '.join(names).replace('_',' ')+' '+(ex or '')).lower()) if t not in stop and t!=lem]
-        ss.append(Sense(POS[s.pos()],gb(df),gb(ex) if ex else '',toks))
+        ss.append(Sense(POS[s.pos()],gb(df),gb(ex) if ex else '',toks,LEX.index(s.lexname()) if s.lexname() in LEX else 0))
     if ss:
         o=ent.setdefault(disp,dict(p=p,z=z,s=[],slur=False,src=lem));o['s']+=ss[:7];o['slur']|=slur
 print('entries',len(ent))
+# can you have one of it? a smile, but not a laughter
+def plural(w):return w[:-1]+'ies' if w[-1]=='y' and w[-2:-1] not in 'aeiou' else w+'es' if w.endswith(('s','x','z','ch','sh')) else w+'s'
+seen=collections.Counter();one=collections.Counter()
+def tally(t):
+    ts=re.findall('[a-z]+',t.lower())
+    for a,b in zip(['']+ts,ts):
+        seen[b]+=1;one[b]+=a in('a','an')
+for o in ent.values():
+    for s in o['s']:tally(s.df+'. '+s.ex)
+def count(w,o):
+    if ' ' in w or w.endswith('s') and not w.endswith('ss'):return False
+    return one[w]/seen[w]>.09 if seen[w]>=6 else zipf_frequency(plural(w),'en')>max(1.5,o['z']-.9)
 # literature, for words with only one part of speech
 books={'austen-emma':'Emma','austen-persuasion':'Persuasion','austen-sense':'Sense and Sensibility','carroll-alice':'Alice in Wonderland','chesterton-ball':'The Ball and the Cross','chesterton-brown':'Father Brown','chesterton-thursday':'The Man Who Was Thursday','melville-moby_dick':'Moby-Dick','edgeworth-parents':"The Parent’s Assistant",'bryant-stories':'Stories to Tell to Children'}
 lit=collections.defaultdict(list)
@@ -112,12 +125,12 @@ for w in words:
     o=ent[w];r=bytearray();hasex=bool(o['lit']) or any(s.ex for s in o['s'])
     cand=hasex and not o['slur'] and w not in block and o['z']<5.3
     cnt+=cand
-    r+=bytes([1 if cand else 0,int(o['z']*30),len(o['s'])])+proj(wv(w,o))+S(w)+S(o['p'])
+    r+=bytes([(1 if cand else 0)|(2 if count(w,o) else 0),int(o['z']*30),len(o['s'])])+proj(wv(w,o))+S(w)+S(o['p'])
     r+=S(o['lit'][0] if o['lit'] else '')+S(o['lit'][1] if o['lit'] else '')
     base=unit(wv(w,o))
     for s in o['s']:
         g=sum((V[t]/np.linalg.norm(V[t])/np.sqrt(1+df[t]) for t in s.toks if t in V),np.zeros(300,np.float32))
-        r+=bytes([['noun','verb','adjective','adverb'].index(s.pos)])+proj(unit(g)+.6*base if g.any() else base)+S(s.df)+S(s.ex)
+        r+=bytes([['noun','verb','adjective','adverb'].index(s.pos)|s.lex<<2])+proj(unit(g)+.6*base if g.any() else base)+S(s.df)+S(s.ex)
     recs.append(bytes(r))
 print('candidates',cnt)
 al=sorted(alias.items());ab=[S(k)+struct.pack('<I',v) for k,v in al]

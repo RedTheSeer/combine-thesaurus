@@ -16,9 +16,9 @@ fn js(s: &str, o: &mut String) {
     o.push('"');
 }
 #[allow(clippy::too_many_arguments)]
-fn line(o: &mut String, g: &str, w: &str, pos: &str, ipa: &str, def: &str, ex: &str, from: &str) {
+fn line(o: &mut String, g: &str, w: &str, pos: &str, ipa: &str, def: &str, ex: &str, from: &str, roots: &str) {
     if !o.ends_with('[') { o.push(',') }
-    for (k, v) in [("{\"g\":", g), (",\"w\":", w), (",\"pos\":", pos), (",\"ipa\":", &format!("/{}/", sound::tidy(ipa))), (",\"say\":", &sound::say(w, ipa)), (",\"def\":", def), (",\"ex\":", ex), (",\"from\":", from)] { o.push_str(k); js(v, o) }
+    for (k, v) in [("{\"g\":", g), (",\"w\":", w), (",\"pos\":", pos), (",\"ipa\":", &format!("/{}/", sound::tidy(ipa))), (",\"say\":", &sound::say(w, ipa)), (",\"def\":", def), (",\"ex\":", ex), (",\"from\":", from), (",\"roots\":", roots)] { o.push_str(k); js(v, o) }
     o.push('}');
 }
 /// Same family: grief and grieve, laugh and laughter.
@@ -30,7 +30,7 @@ fn family(a: &str, b: &str) -> bool {
     }))
 }
 /// The sense of a word that sits closest to both ideas, and how close it gets to each.
-fn best_sense(w: &Word, a: &[u8], b: &[u8], late: f32, want_ex: bool) -> Option<(usize, f32, f32)> {
+pub fn best_sense(w: &Word, a: &[u8], b: &[u8], late: f32, want_ex: bool) -> Option<(usize, f32, f32)> {
     let (wa, wb) = (near(w.vec, a), near(w.vec, b));
     let mut best: Option<(usize, f32, f32, f32)> = None;
     for (i, s) in w.senses().iter().enumerate() {
@@ -49,7 +49,7 @@ fn write(o: &mut String, g: &str, w: &Word, sense: usize, also: Option<usize>) {
     let mut ex = String::from(ex);
     if let Some(c) = ex.chars().next() { ex.replace_range(..c.len_utf8(), &c.to_uppercase().collect::<String>()) }
     if !ex.is_empty() && !ex.ends_with(['.', '!', '?', '"', '”']) { ex.push('.') }
-    line(o, g, w.w, POS[s.pos as usize & 3], w.ipa, &def, &ex, from);
+    line(o, g, w.w, POS[s.pos as usize & 3], w.ipa, &def, &ex, from, "");
 }
 pub fn pair(db: &Db, a: &str, b: &str, seed: u32) -> String {
     let (ia, ib) = (spell::resolve(db, a), spell::resolve(db, b));
@@ -110,7 +110,7 @@ pub fn pair(db: &Db, a: &str, b: &str, seed: u32) -> String {
             write(&mut o, g, &db.get(i), s, None);
         }
     }
-    for c in blend::coin(db, ia, ib, &mut rng) { line(&mut o, "new", &c.w, "noun", &c.ipa, &c.def, &c.ex, "") }
+    for c in blend::coin(db, ia, ib, &mut rng, if seed == 0 { 0.4 } else { 2.2 }) { line(&mut o, "new", &c.w, POS[c.pos as usize & 3], &c.ipa, &c.def, &c.ex, "", &c.roots) }
     o.push_str("]}");
     o
 }

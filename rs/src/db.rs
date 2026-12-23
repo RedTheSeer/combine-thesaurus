@@ -31,19 +31,21 @@ impl<'a> Table<'a> {
 }
 
 #[derive(Clone, Copy)]
-pub struct Sense<'a> { pub pos: u8, pub vec: &'a [u8], pub def: &'a str, pub ex: &'a str }
+pub struct Sense<'a> { pub pos: u8, /// WordNet's own drawer for it: 5 animals, 12 feelings, 13 food, 18 people...
+    pub kind: u8, pub vec: &'a [u8], pub def: &'a str, pub ex: &'a str }
 pub struct Word<'a> {
-    pub id: usize, pub good: bool, pub mine: bool, pub zipf: f32, pub vec: &'a [u8], pub w: &'a str, pub ipa: &'a str,
+    pub id: usize, pub good: bool, /// a smile, but not a laughter
+    pub count: bool, pub mine: bool, pub zipf: f32, pub vec: &'a [u8], pub w: &'a str, pub ipa: &'a str,
     pub lit: &'a str, pub book: &'a str, n: usize, rest: &'a [u8], k: usize,
 }
 impl<'a> Word<'a> {
     pub fn senses(&self) -> Vec<Sense<'a>> {
         let mut p = 0;
         (0..self.n).map(|_| {
-            let pos = self.rest[p];
+            let (pos, kind) = (self.rest[p] & 3, self.rest[p] >> 2);
             let vec = &self.rest[p + 1..p + 1 + self.k];
             p += 1 + self.k;
-            Sense { pos, vec, def: text(self.rest, &mut p), ex: text(self.rest, &mut p) }
+            Sense { pos, kind, vec, def: text(self.rest, &mut p), ex: text(self.rest, &mut p) }
         }).collect()
     }
 }
@@ -58,14 +60,14 @@ impl<'a> Db<'a> {
     fn rec(&self, i: usize) -> &'a [u8] { if i < self.words.n { self.words.rec(i) } else { &self.mine[i - self.words.n] } }
     pub fn len(&self) -> usize { self.words.n + self.mine.len() }
     pub fn is_empty(&self) -> bool { self.d.is_empty() }
-    pub fn good(&self, i: usize) -> bool { self.rec(i)[0] == 1 }
+    pub fn good(&self, i: usize) -> bool { self.rec(i)[0] & 1 == 1 }
     pub fn name(&self, i: usize) -> &'a str { let r = self.rec(i); text(r, &mut (3 + self.k)) }
     pub fn zipf(&self, i: usize) -> f32 { self.rec(i)[1] as f32 / 30.0 }
     pub fn get(&self, i: usize) -> Word<'a> {
         let r = self.rec(i);
         let mut p = 3 + self.k;
         let (w, ipa, lit, book) = (text(r, &mut p), text(r, &mut p), text(r, &mut p), text(r, &mut p));
-        Word { id: i, good: r[0] == 1, mine: self.is_mine(i), zipf: r[1] as f32 / 30.0, vec: &r[3..3 + self.k], w, ipa, lit, book, n: r[2] as usize, rest: &r[p..], k: self.k }
+        Word { id: i, good: r[0] & 1 == 1, count: r[0] & 2 == 2, mine: self.is_mine(i), zipf: r[1] as f32 / 30.0, vec: &r[3..3 + self.k], w, ipa, lit, book, n: r[2] as usize, rest: &r[p..], k: self.k }
     }
     pub fn vec(&self, i: usize) -> &'a [u8] { &self.rec(i)[3..3 + self.k] }
     /// The word itself, or the base form or British spelling it stands for.

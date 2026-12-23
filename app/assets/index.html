@@ -160,14 +160,14 @@ function add(d,hub,label){
     n.body=el('div','body');
     const s=el('div','say'),b=el('b','',d.say);
     s.append(ear(d.w,'Hear '+d.w),b,el('span','',d.ipa==='//'?'':d.ipa));
-    const p=el('p'),i=el('em','',d.pos+(g==='new'||made?', made up':'')+'. ');p.append(i,d.def[0].toUpperCase()+d.def.slice(1)+(/[.!?]$/.test(d.def)?'':'.'));
+    const p=el('p'),i=el('em','',d.pos+(g==='new'||made?', made up'+rootsOf(own||d):'')+'. ');p.append(i,d.def[0].toUpperCase()+d.def.slice(1)+(/[.!?]$/.test(d.def)?'':'.'));
     const acts=el('div','acts'),ex=el('button','ex','Read example'),mix=el('button','mix','Pair this word');ex.type=mix.type='button';
     const eg=el('div','eg');eg.hidden=true;const qt=el('div');qt.append(el('q','',d.ex));if(d.from)qt.append(el('cite','',d.from));eg.append(ear(d.ex,'Hear the example'),qt);
     ex.setAttribute('aria-expanded','false');
     ex.onclick=()=>{eg.hidden=!eg.hidden;ex.textContent=eg.hidden?'Read example':'Hide example';ex.setAttribute('aria-expanded',!eg.hidden);layout();reveal(n)};
     mix.onclick=()=>{$('wa').value=d.w;$('wb').value='';fit();scrollTo({top:0,behavior:still.matches?'auto':'smooth'});$('wb').focus({preventScroll:true});face();say('Now give “'+d.w+'” something to fight with.')};
     if(d.ex)acts.append(ex);acts.append(mix);
-    const keep=el('button','mix keep');keep.type='button';keep.dataset.w=d.w;keep.onclick=()=>{if(mineOf(d.w))openBook(d.w);else{store({w:d.w,pos:d.pos,ipa:d.ipa,say:d.say,def:d.def,ex:d.ex,from:d.from||'',made:g==='new',own:g==='new',roots:g==='new'?(cur?cur.a+' '+cur.b:''):''});say('“'+d.w+'” is in your dictionary.')}};
+    const keep=el('button','mix keep');keep.type='button';keep.dataset.w=d.w;keep.onclick=()=>{if(mineOf(d.w))openBook(d.w);else{store({w:d.w,pos:d.pos,ipa:d.ipa,say:d.say,def:d.def,ex:d.ex,from:d.from||'',made:g==='new',own:g==='new',roots:g==='new'?d.roots||(cur?cur.a+' '+cur.b:''):''});say('“'+d.w+'” is in your dictionary.')}};
     acts.append(keep);label2(keep);n.body.append(s,p,acts,eg);n.el.append(n.body);
     n.head.onclick=()=>{const o=!n.open;nodes.forEach(m=>{m.open=m===n&&o;m.el.classList.toggle('open',m.open);m.body&&m.head.setAttribute('aria-expanded',m.open)});layout();if(o)reveal(n)};
   }
@@ -227,6 +227,7 @@ function layout(){
   if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}
 }
 /* Your own dictionary. made: invented by the app. own: something Rust doesn't already know, so it needs telling. */
+const rootsOf=d=>{const r=(d.roots||'').split(' ');return r.length===2?' from '+r[0]+' + '+r[1]:''};
 function mineOf(w){return mine.find(m=>m.w.toLowerCase()===w.toLowerCase())}
 function label2(b){b.textContent=mineOf(b.dataset.w)?'In my dictionary':'Add to dictionary'}
 function store(m){mine=[...mine.filter(x=>x.w.toLowerCase()!==m.w.toLowerCase()),m].sort((a,b)=>a.w.localeCompare(b.w));saveMine()}
@@ -236,7 +237,7 @@ const flat=s=>String(s||'').replace(/\s+/g,' ').trim();
 const forRust=()=>mine.filter(m=>m.own).map(m=>[m.w,m.pos,(m.ipa||'').replace(/\//g,''),m.def,m.ex,m.roots].map(flat).join('\t')).join('\n');
 function list(){
   $('dl').replaceChildren(...mine.map(m=>{const a=el('article'),h=el('h3','',m.w),p=el('p'),b=el('div','bar');a.dataset.w=m.w;
-    p.append(el('em','',m.pos+(m.made?', made up':'')+'. '),m.def[0].toUpperCase()+m.def.slice(1)+(/[.!?]$/.test(m.def)?'':'.'));
+    p.append(el('em','',m.pos+(m.made?', made up'+rootsOf(m):'')+'. '),m.def[0].toUpperCase()+m.def.slice(1)+(/[.!?]$/.test(m.def)?'':'.'));
     a.append(h);if(m.say)a.append(el('p','',m.say));a.append(p);if(m.ex)a.append(el('p','','“'+m.ex+'”'+(m.from?' '+m.from:'')));
     for(const[t,f]of[['Pair',()=>{shut();$('wa').value=m.w;$('wb').value='';fit();face();$('wb').focus({preventScroll:true});say('Now give “'+m.w+'” something to fight with.')}],
       ['Edit',()=>form(m)],['Remove',()=>{gone=m;mine=mine.filter(x=>x!==m);saveMine();const u=el('button','pill','Put it back');u.type='button';u.onclick=()=>{store(gone);$('dm').textContent=''};$('dm').replaceChildren('Removed “'+m.w+'”. ',u)}]]){

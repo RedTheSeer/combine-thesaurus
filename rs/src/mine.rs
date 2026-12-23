@@ -36,9 +36,8 @@ pub fn read(db: &Db, list: &str) -> Vec<Vec<u8>> {
         let w = spell::clean(w);
         if w.is_empty() || w.len() > 60 { continue }
         let pos = ["noun", "verb", "adjective", "adverb"].iter().position(|p| *p == pos).unwrap_or(0) as u8;
-        let mut about = String::from(def);
-        about.push(' ');
-        about.push_str(roots);
+        // an invented word sits between the two it was made from; anything else sits where its meaning says
+        let about = String::from(if roots.is_empty() { def } else { roots });
         let old = db.find(&w).filter(|&i| db.name(i) == w).map(|i| db.get(i));
         let mut said = String::from(def);
         if said.is_empty() { said.push_str("One of yours") }
@@ -62,7 +61,7 @@ pub fn read(db: &Db, list: &str) -> Vec<Vec<u8>> {
         r.extend_from_slice(&own);
         text(&said, &mut r);
         text(ex, &mut r);
-        for s in rest.iter().take(7) { r.push(s.pos); r.extend_from_slice(s.vec); text(s.def, &mut r); text(s.ex, &mut r) }
+        for s in rest.iter().take(7) { r.push(s.pos | s.kind << 2); r.extend_from_slice(s.vec); text(s.def, &mut r); text(s.ex, &mut r) }
         out.push(r);
     }
     out
