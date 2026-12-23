@@ -1,6 +1,8 @@
 package app.combine;
 
 import android.app.Activity;
+import android.content.ClipData;
+import android.content.ClipboardManager;
 import android.content.res.AssetFileDescriptor;
 import android.content.res.Configuration;
 import android.graphics.drawable.ColorDrawable;
@@ -93,13 +95,22 @@ public final class Main extends Activity {
         return words;
     }
 
-    @JavascriptInterface public String pair(String a, String b, int seed) {
+    @JavascriptInterface public String pair(String a, String b, int seed, String own) {
         try {
-            byte[] out = Engine.pair(words(), a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8), seed);
+            byte[] out = Engine.pair(words(), a.getBytes(StandardCharsets.UTF_8), b.getBytes(StandardCharsets.UTF_8), seed, own.getBytes(StandardCharsets.UTF_8));
             return out == null ? "{\"broken\":1}" : new String(out, StandardCharsets.UTF_8);
         } catch (Throwable t) {
             return "{\"broken\":1}";
         }
+    }
+
+    @JavascriptInterface public boolean copy(final String text) {
+        runOnUiThread(new Runnable() {
+            @Override public void run() {
+                ((ClipboardManager) getSystemService(CLIPBOARD_SERVICE)).setPrimaryClip(ClipData.newPlainText("My dictionary", text));
+            }
+        });
+        return true;
     }
 
     @JavascriptInterface public boolean dark() { return dark; }

@@ -9,3 +9,4 @@ app/assets/words.bin
 data/raw/
 *.apk
 rustc-ice*
+*.idsig

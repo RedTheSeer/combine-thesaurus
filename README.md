@@ -14,6 +14,7 @@ It's an Android app, and it works entirely offline. It has no internet permissio
 - Words are sorted by whether they lean towards your first word, your second, or hold both at once.
 - It welds new words together too: **lullaughter** (lullaby + slaughter), **ghostlyric** (ghost + lyric). Those have a dashed edge, so you never mistake them for real ones.
 - It reads spelling by sound. "Sikology" gets you psychology.
+- **Add to dictionary** keeps a word. Your own words get learned: you can type them, pair them, and they turn up in later maps. You can write your own meanings too.
 - **Again** shakes the same pair for different words. **Pair this word** throws a result back in.
 
 ## Get it

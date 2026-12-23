@@ -34,7 +34,7 @@ fn best_sense(w: &Word, a: &[u8], b: &[u8], late: f32, want_ex: bool) -> Option<
     let (wa, wb) = (near(w.vec, a), near(w.vec, b));
     let mut best: Option<(usize, f32, f32, f32)> = None;
     for (i, s) in w.senses().iter().enumerate() {
-        if want_ex && s.ex.is_empty() && w.lit.is_empty() { continue }
+        if want_ex && !w.mine && s.ex.is_empty() && w.lit.is_empty() { continue }
         let (sa, sb) = (0.55 * wa + 0.45 * near(s.vec, a), 0.55 * wb + 0.45 * near(s.vec, b));
         let v = sa + sb - late * i as f32 - if s.ex.is_empty() && w.lit.is_empty() { 0.03 } else { 0.0 };
         if best.is_none_or(|t| v > t.3) { best = Some((i, sa, sb, v)) }
@@ -53,6 +53,9 @@ fn write(o: &mut String, g: &str, w: &Word, sense: usize, also: Option<usize>) {
 }
 pub fn pair(db: &Db, a: &str, b: &str, seed: u32) -> String {
     let (ia, ib) = (spell::resolve(db, a), spell::resolve(db, b));
+    // a word of yours with no usable meaning can't be placed anywhere
+    let placed = |i: Option<usize>| i.filter(|&i| db.vec(i).iter().any(|b| *b != 0));
+    let (ia, ib) = (placed(ia), placed(ib));
     let (Some(ia), Some(ib)) = (ia, ib) else {
         let mut o = String::from("{\"unknown\":");
         js(if ia.is_none() { a } else { b }, &mut o);
@@ -73,7 +76,7 @@ pub fn pair(db: &Db, a: &str, b: &str, seed: u32) -> String {
         if family(w.w, wa.w) || family(w.w, wb.w) { continue }
         let Some((s, sa, sb)) = best_sense(&w, wa.vec, wb.vec, 0.02, true) else { continue };
         let plain = (w.zipf - 3.7).max(0.0) * 0.07 + if w.w.contains(' ') { 0.03 } else { 0.0 } + (2.0 - w.zipf).max(0.0) * 0.05;
-        let j = rng.unit() * fresh;
+        let j = rng.unit() * fresh + if w.mine { 0.05 } else { 0.0 };
         lists[0].push((sa.min(sb) + 0.2 * sa.max(sb) - plain + j, i, s));
         let lean = |near: f32, far: f32| near.min(0.62) + 0.55 * far - plain + j - if near < far + 0.08 { 1.0 } else { 0.0 };
         lists[1].push((lean(sa, sb), i, s));

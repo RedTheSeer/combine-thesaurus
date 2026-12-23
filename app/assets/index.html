@@ -26,7 +26,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
 .chips #lucky{background:var(--ink);color:var(--bg);font-weight:500}
 </style>
 <p id="msg" role="status">Put in two words and press Pair. Tap anything in the map to open it.</p>
-<div class="chips"><button id="lucky" type="button">Surprise me</button><span id="past" style="display:contents"></span></div>
+<button id="teach" type="button" hidden>Add it to my dictionary</button>
+<div class="chips"><button id="lucky" type="button">Surprise me</button><button id="book" type="button">My dictionary</button><span id="past" style="display:contents"></span></div>
 <style>
 #stage{position:relative}
 #stage svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
@@ -62,15 +63,43 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0}
 .eg{display:flex;gap:12px;align-items:center;margin-top:14px;font-size:17px}.eg[hidden]{display:none}
 .eg q{flex:1}.eg cite{display:block;font-size:14px;font-style:normal;margin-top:4px}
 summary{min-height:44px;padding:10px 0;font-weight:500;cursor:pointer}
+#teach{min-height:44px;padding:0 18px;border-radius:22px;background:var(--ink);color:var(--bg);font-weight:500;margin:0 0 16px}
+.node.made{border:2px dashed var(--dk)}
+#dict{position:fixed;inset:0;z-index:9;overflow-y:auto;background:var(--bg)}#dict[hidden],#teach[hidden],#dict form[hidden]{display:none}
+#dict>div{max-width:680px;margin:auto;padding:20px 16px 64px}
+#dict h2{font-size:28px;line-height:1.1;margin:0}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:16px}.bar h2{flex:1 1 auto}
+.pill{min-height:44px;padding:0 16px;border-radius:22px;background:var(--card);color:var(--ink);font-size:15px;font-weight:500}
+.pill.main{background:var(--ink);color:var(--bg)}
+#dict article{background:var(--card);border-radius:20px;padding:14px 18px 16px;margin-bottom:12px}
+#dict article h3{margin:0;font-size:20px;line-height:1.3}#dict article p{margin:4px 0 0}#dict article .bar{margin:12px 0 0}
+#dict article .pill{background:var(--bg)}
+#dict form{background:var(--ab);color:var(--dk);border-radius:20px;padding:18px;margin-bottom:16px}
+#dict label{display:block;font-weight:500;margin-bottom:12px}
+#dict input,#dict textarea,#dict select{display:block;width:100%;margin-top:4px;min-height:48px;padding:10px 14px;border:0;border-radius:14px;background:#fff;color:var(--dk);font:inherit;font-weight:400}
+#dict form .pill{background:var(--dk);color:#fff}#dict form .no{background:none;color:var(--dk);box-shadow:inset 0 0 0 2px var(--dk)}
+#dict form .bar{margin:0}
 .foot{margin:36px 0 0;font-size:14px}
 </style>
 <div id="stage">
 <svg aria-hidden="true"><g id="links" fill="none" stroke-width="5" stroke-linecap="round"></g><circle id="ca" fill="var(--a)"/><circle id="cb" fill="var(--b)"/><path id="lens" fill="var(--ab)"/></svg>
 <form id="f" autocomplete="off"><input id="wa" aria-label="First word" placeholder="word" maxlength="40" enterkeyhint="next" autocapitalize="off"><input id="wb" aria-label="Second word" placeholder="word" maxlength="40" enterkeyhint="go" autocapitalize="off"><button id="go">Pair</button></form>
 </div>
-<div class="foot">Words with a dashed edge are made up. Press Again on the same pair for different words.
+<div class="foot">Words with a dashed edge are made up. Add one to your dictionary and it can turn up in later maps like any other word. Press Again on the same pair for different words.
 <details><summary>Where the words come from</summary>Meanings and most examples: WordNet 3.1, © Princeton University, with spellings changed to British. Quotations: novels in the Project Gutenberg collection. Closeness of meaning: ConceptNet Numberbatch by Luminoso Technologies, cut down for the phone. How common a word is: wordfreq. Pronunciations: ipa-dict and Britfone. Type: Lexend. The dictionary file is shared under CC BY-SA 4.0; the app itself is free for non-commercial use under the PolyForm Noncommercial License 1.0.0. Everything runs on this phone and nothing you type leaves it.</details></div>
 </main>
+<section id="dict" hidden aria-label="My dictionary"><div>
+<div class="bar"><h2 tabindex="-1" id="dh">My dictionary</h2><button class="pill main" id="new" type="button">Add a word</button><button class="pill" id="shut" type="button">Close</button></div>
+<form id="df" hidden autocomplete="off">
+<label>Word<input id="dw" maxlength="40" autocapitalize="off" required></label>
+<label>What it means<textarea id="dd" rows="2" maxlength="400" required></textarea></label>
+<label>Kind of word<select id="dp"><option>noun</option><option>verb</option><option>adjective</option><option>adverb</option></select></label>
+<label>How to say it, if you like<input id="ds" maxlength="60" autocapitalize="off" placeholder="GHOST-li-rik"></label>
+<label>Used in a sentence, if you like<textarea id="de" rows="2" maxlength="400"></textarea></label>
+<div class="bar"><button class="pill">Save word</button><button class="pill no" id="dn" type="button">Cancel</button></div></form>
+<p id="dm" role="status"></p><div id="dl"></div>
+<button class="pill" id="dc" type="button">Copy the whole list</button>
+</div></section>
 <script>
 {
 const $=i=>document.getElementById(i),stage=$('stage'),still=matchMedia('(prefers-reduced-motion:reduce)');
@@ -108,9 +137,10 @@ const starters=[{a:'grief',b:'laughter',words:[
 ['new','moonmould','noun','/ˈmuːnməʊld/','MOON-mohld','Pale fuzz that only grows on things left out overnight.','The scarecrow had a beard of moonmould by October.']].map(row)}];
 const luck=['velvet','thunder','butcher','lullaby','static','honey','teeth','cathedral','tantrum','fog','sequin','bruise','engine','ghost','gossip','rust','carnival','hunger','glitter','oath','puddle','wolf','biscuit','doom'];
 
+let mine=[],editing=null,gone=null;try{mine=JSON.parse(localStorage.getItem('combine.mine'))||[]}catch{}
 let maps=[];try{maps=JSON.parse(localStorage.getItem('combine.maps'))||[]}catch{}
 let cur=null,nodes=[],busy=false,ctl=null,W=0,H=0,tH=0,sep=0,vsep=0,tsep=0,R=0,raf=0,last=0;
-const say=t=>$('msg').textContent=t;
+const say=t=>{$('msg').textContent=t;$('teach').hidden=true};
 const el=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 
 function speak(t){if(!Phone.speak(t))say('No English voice on this phone yet. Android’s text-to-speech settings can download one.')}
@@ -120,20 +150,24 @@ function ear(text,label){const b=el('button','ear');b.type='button';b.setAttribu
 
 function add(d,hub,label){
   const g={A:'a',B:'b'}[d.g]||d.g,n={d,g,hub,label,open:false,x:0,y:0,w:46,h:46,s:0,vx:0,vy:0,vw:0,vh:0,vs:0,born:false};
-  n.el=el('div','node '+g+(hub?' hub':'')+(label?' label':''));
+  const own=!label&&mineOf(d.w),made=!label&&g!=='new'&&own&&own.made;n.edge=g==='new'&&!label||made;
+  if(own&&own.say)d={...d,say:own.say};
+  n.el=el('div','node '+g+(hub?' hub':'')+(label?' label':'')+(made?' made':''));
   n.head=el(label?'div':'button','head',d.w);n.el.append(n.head);
   if(!label){
     n.head.type='button';n.head.setAttribute('aria-expanded','false');
     n.body=el('div','body');
     const s=el('div','say'),b=el('b','',d.say);
-    s.append(ear(d.w,'Hear '+d.w),b,el('span','',d.ipa));
-    const p=el('p'),i=el('em','',d.pos+(g==='new'?', made up':'')+'. ');p.append(i,d.def[0].toUpperCase()+d.def.slice(1)+(/[.!?]$/.test(d.def)?'':'.'));
+    s.append(ear(d.w,'Hear '+d.w),b,el('span','',d.ipa==='//'?'':d.ipa));
+    const p=el('p'),i=el('em','',d.pos+(g==='new'||made?', made up':'')+'. ');p.append(i,d.def[0].toUpperCase()+d.def.slice(1)+(/[.!?]$/.test(d.def)?'':'.'));
     const acts=el('div','acts'),ex=el('button','ex','Read example'),mix=el('button','mix','Pair this word');ex.type=mix.type='button';
     const eg=el('div','eg');eg.hidden=true;const qt=el('div');qt.append(el('q','',d.ex));if(d.from)qt.append(el('cite','',d.from));eg.append(ear(d.ex,'Hear the example'),qt);
     ex.setAttribute('aria-expanded','false');
     ex.onclick=()=>{eg.hidden=!eg.hidden;ex.textContent=eg.hidden?'Read example':'Hide example';ex.setAttribute('aria-expanded',!eg.hidden);layout();reveal(n)};
     mix.onclick=()=>{$('wa').value=d.w;$('wb').value='';fit();scrollTo({top:0,behavior:still.matches?'auto':'smooth'});$('wb').focus({preventScroll:true});face();say('Now give “'+d.w+'” something to fight with.')};
-    if(d.ex)acts.append(ex);acts.append(mix);n.body.append(s,p,acts,eg);n.el.append(n.body);
+    if(d.ex)acts.append(ex);acts.append(mix);
+    const keep=el('button','mix keep');keep.type='button';keep.dataset.w=d.w;keep.onclick=()=>{if(mineOf(d.w))openBook(d.w);else{store({w:d.w,pos:d.pos,ipa:d.ipa,say:d.say,def:d.def,ex:d.ex,from:d.from||'',made:g==='new',own:g==='new',roots:g==='new'?(cur?cur.a+' '+cur.b:''):''});say('“'+d.w+'” is in your dictionary.')}};
+    acts.append(keep);label2(keep);n.body.append(s,p,acts,eg);n.el.append(n.body);
     n.head.onclick=()=>{const o=!n.open;nodes.forEach(m=>{m.open=m===n&&o;m.el.classList.toggle('open',m.open);m.body&&m.head.setAttribute('aria-expanded',m.open)});layout();if(o)reveal(n)};
   }
   n.line=document.createElementNS('http://www.w3.org/2000/svg','path');
@@ -161,7 +195,7 @@ function layout(){
   const size=(n,max,full)=>{n.head.style.maxWidth=(n.open?full:max)+'px';
     if(n.open){n.tw=full;n.body.style.width=full+'px';n.body.style.top=n.head.offsetHeight+'px';n.th=n.head.offsetHeight+n.body.offsetHeight}
     else{n.tw=n.head.offsetWidth;n.th=n.head.offsetHeight}
-    if(n.g==='new'&&!n.label){n.tw+=n.open?0:4;n.th+=4}};
+    if(n.edge){n.tw+=n.open?0:4;n.th+=4}};
   // two lanes that share one strip; an open card takes the whole strip
   function lanes(L,Rr,x0,w,yL,yR,spread){
     const half=(w-gap)/2;
@@ -189,6 +223,39 @@ function layout(){
   nodes.forEach(n=>{if(!n.born){n.born=true;const h=n.hub?null:hubOf(n.g);n.x=h?h.x+h.w/2-n.tw/2:W/2-n.tw/2;n.y=h?h.y:R*1.6;n.w=n.tw;n.h=n.th}});
   if(!raf){last=performance.now();raf=requestAnimationFrame(tick)}
 }
+/* Your own dictionary. made: invented by the app. own: something Rust doesn't already know, so it needs telling. */
+function mineOf(w){return mine.find(m=>m.w.toLowerCase()===w.toLowerCase())}
+function label2(b){b.textContent=mineOf(b.dataset.w)?'In my dictionary':'Add to dictionary'}
+function store(m){mine=[...mine.filter(x=>x.w.toLowerCase()!==m.w.toLowerCase()),m].sort((a,b)=>a.w.localeCompare(b.w));saveMine()}
+function saveMine(){let ok=true;try{localStorage.setItem('combine.mine',JSON.stringify(mine))}catch{ok=false}
+  document.querySelectorAll('.keep').forEach(label2);$('book').textContent='My dictionary'+(mine.length?' ('+mine.length+')':'');if(nodes.length)layout();if(!$('dict').hidden)list();return ok}
+const flat=s=>String(s||'').replace(/\s+/g,' ').trim();
+const forRust=()=>mine.filter(m=>m.own).map(m=>[m.w,m.pos,(m.ipa||'').replace(/\//g,''),m.def,m.ex,m.roots].map(flat).join('\t')).join('\n');
+function list(){
+  $('dl').replaceChildren(...mine.map(m=>{const a=el('article'),h=el('h3','',m.w),p=el('p'),b=el('div','bar');a.dataset.w=m.w;
+    p.append(el('em','',m.pos+(m.made?', made up':'')+'. '),m.def[0].toUpperCase()+m.def.slice(1)+(/[.!?]$/.test(m.def)?'':'.'));
+    a.append(h);if(m.say)a.append(el('p','',m.say));a.append(p);if(m.ex)a.append(el('p','','“'+m.ex+'”'+(m.from?' '+m.from:'')));
+    for(const[t,f]of[['Pair',()=>{shut();$('wa').value=m.w;$('wb').value='';fit();face();$('wb').focus({preventScroll:true});say('Now give “'+m.w+'” something to fight with.')}],
+      ['Edit',()=>form(m)],['Remove',()=>{gone=m;mine=mine.filter(x=>x!==m);saveMine();const u=el('button','pill','Put it back');u.type='button';u.onclick=()=>{store(gone);$('dm').textContent=''};$('dm').replaceChildren('Removed “'+m.w+'”. ',u)}]]){
+      const x=el('button','pill',t);x.type='button';x.setAttribute('aria-label',t+' '+m.w);x.onclick=f;b.append(x)}
+    a.append(b);return a}));
+  $('dc').hidden=!mine.length;if(!mine.length&&!$('dm').textContent)$('dm').textContent='Nothing in here yet. Open any word in a map and press Add to dictionary, or add one of your own.';
+}
+function openBook(w){$('dict').hidden=false;$('df').hidden=true;$('dm').textContent='';list();document.body.style.overflow='hidden';
+  const a=w&&[...$('dl').children].find(x=>x.dataset.w.toLowerCase()===w.toLowerCase());if(a)a.scrollIntoView({block:'center'});else{$('dict').scrollTop=0;$('dh').focus({preventScroll:true})}}
+function shut(){$('dict').hidden=true;document.body.style.overflow=''}
+function form(m){editing=m&&mine.includes(m)?m:null;$('df').hidden=false;$('dm').textContent='';
+  $('dw').value=m?.w||'';$('dd').value=m?.def||'';$('dp').value=m?.pos||'noun';$('ds').value=m?.say||'';$('de').value=m?.ex||'';
+  $('dict').scrollTop=0;$(m?.w?'dd':'dw').focus({preventScroll:true})}
+$('df').onsubmit=e=>{e.preventDefault();const w=flat($('dw').value),def=flat($('dd').value);
+  if(!w||!def){$('dm').textContent='It needs a word and a meaning. The meaning is how it knows where the word belongs.';return}
+  const o=editing,ex=flat($('de').value),touched=!o||o.own||o.def!==def||o.ex!==ex||o.w!==w;
+  if(o)mine=mine.filter(x=>x!==o);
+  const same=o&&o.w===w;
+  store({w,def,pos:$('dp').value,say:flat($('ds').value),ipa:same?o.ipa:'',ex,from:o&&o.ex===ex?o.from:'',made:!!o?.made,own:touched,roots:o?.def===def?o.roots:''});
+  $('df').hidden=true;$('dm').textContent='Saved “'+w+'”.'};
+$('dn').onclick=()=>{$('df').hidden=true};$('new').onclick=()=>form();$('shut').onclick=shut;$('book').onclick=()=>openBook();
+$('dc').onclick=()=>{if(Phone.copy(mine.map(m=>m.w+(m.say?' ('+m.say+')':'')+', '+m.pos+'. '+m.def+(m.ex?'\n“'+m.ex+'”':'')).join('\n\n')))$('dm').textContent='Copied. Paste it anywhere.'};
 function spring(o,p,v,t,dt){const a=190*(t-o[p])-24*o[v];o[v]+=a*dt;o[p]+=o[v]*dt;
   if(Math.abs(t-o[p])<.004*(p==='s'?1:40)&&Math.abs(o[v])<(p==='s'?.02:2)){o[p]=t;o[v]=0;return 0}return 1}
 function tick(now){
@@ -240,7 +307,7 @@ async function pair(){
   document.activeElement?.blur();ctl?.abort();const me=ctl=new AbortController,off=()=>me.signal.aborted;
   setBusy(true);clear();cur=null;layout();say('Pairing '+a+' with '+b+'…');
   await wait(280);if(off())return;
-  const r=JSON.parse(Phone.pair(a,b,seed)); // over to Rust
+  const r=JSON.parse(Phone.pair(a,b,seed,forRust())); // over to Rust
   if(r.words){
     $('wa').value=r.a;$('wb').value=r.b;fit();cur={a:r.a,b:r.b,words:r.words};
     maps=[cur,...maps.filter(m=>m.a!==cur.a||m.b!==cur.b)].slice(0,20);
@@ -250,7 +317,7 @@ async function pair(){
     say((fix.length?'Read '+fix.join(' and ')+'. ':'')+'Tap anything in the map to open it.');
     for(const d of r.words){put(d);layout();await wait(45);if(off())return}
   }else{setBusy(false);layout();face();
-    if(r.unknown){say('“'+r.unknown+'” isn’t in here, and nothing close is either. Try a plainer word.');$(r.side==='a'?'wa':'wb').focus()}
+    if(r.unknown){say(mineOf(r.unknown)?'I can’t tell where “'+r.unknown+'” belongs. Give it a meaning made of ordinary words.':'“'+r.unknown+'” isn’t in here, and nothing close is either. Try a plainer word, or teach it this one.');const u=r.unknown;$('teach').hidden=false;$('teach').onclick=()=>{openBook();form(mineOf(u)||{w:u})};0}
     else say('The dictionary didn’t load. Reinstalling the app should sort it.')}
 }
 $('f').onsubmit=e=>{e.preventDefault();if(!$('wb').value.trim()&&$('wa').value.trim()){$('wb').focus();return}pair()};
@@ -258,8 +325,8 @@ $('lucky').onclick=()=>{const i=Math.random()*luck.length|0,j=(i+1+(Math.random(
 for(const i of['wa','wb']){$(i).oninput=()=>{fit();face()};$(i).onfocus=()=>$(i).select()}
 
 self.theme=()=>document.documentElement.dataset.theme=Phone.dark()?'dark':'light';
-self.closeCard=()=>{const n=nodes.find(n=>n.open);if(n)n.head.click();return !!n}; // the phone's back button
-theme();chips();show(maps[0]||starters[0]);
+self.closeCard=()=>{if(!$('dict').hidden){if($('df').hidden)shut();else $('df').hidden=true;return true}const n=nodes.find(n=>n.open);if(n)n.head.click();return !!n}; // the phone's back button
+theme();saveMine();chips();show(maps[0]||starters[0]);
 let pw=0;const ro=new ResizeObserver(()=>{if(stage.clientWidth!==pw){pw=stage.clientWidth;layout();fit()}});ro.observe(stage);
 document.fonts?.ready.then(()=>layout());
 }

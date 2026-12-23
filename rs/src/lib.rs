@@ -4,6 +4,7 @@ extern crate alloc;
 pub mod blend;
 pub mod db;
 pub mod jni;
+pub mod mine;
 pub mod pair;
 pub mod sound;
 pub mod spell;

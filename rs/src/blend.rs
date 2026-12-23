@@ -80,11 +80,11 @@ pub fn coin(db: &Db, a: usize, b: usize, rng: &mut Rng) -> Vec<Coined> {
         let mut ph: Vec<_> = px.iter().zip(&ax).filter(|(_, l)| **l < cut - k).map(|(p, _)| { let mut p = *p; if loud { p.stress = 0 } p }).collect();
         ph.extend(tail);
         ph.dedup_by(|a, b| a.s == b.s && !a.vowel);
-        if !ph.iter().any(|p| p.vowel) { continue }
+        if !ph.iter().any(|p| p.vowel) && !x.ipa.is_empty() && !y.ipa.is_empty() { continue }
         if !ph.iter().any(|p| p.stress == 2) { if let Some(p) = ph.iter_mut().find(|p| p.vowel) { p.stress = 2 } }
         let n = out.len();
         out.push(Coined {
-            ipa: sound::write(&ph),
+            ipa: if x.ipa.is_empty() || y.ipa.is_empty() { String::new() } else { sound::write(&ph) },
             def: format!("{} welded to {}. {}", cap(x.w), y.w, HOW[(h + n) % HOW.len()]),
             ex: USE[(u + n) % USE.len()].replace("{}", &w),
             w,

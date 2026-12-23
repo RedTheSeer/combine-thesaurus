@@ -12,4 +12,4 @@ aapt package -f -M app/AndroidManifest.xml -S app/res -A app/assets -I $J -0 bin
 zipalign -f -p 4 out/a.apk out/b.apk
 [ -f key.jks ] || keytool -genkeypair -keystore key.jks -storepass "$KEY_PASS" -keypass "$KEY_PASS" -alias combine -keyalg RSA -keysize 2048 -validity 10950 -dname "CN=Combine Thesaurus" 2>/dev/null
 apksigner sign --ks key.jks --ks-pass env:KEY_PASS --out "Combine-Thesaurus.apk" out/b.apk 2>&1 | grep -v 'Picked up' || true
-ls -la Combine-Thesaurus.apk
+rm -f Combine-Thesaurus.apk.idsig; ls -la Combine-Thesaurus.apk

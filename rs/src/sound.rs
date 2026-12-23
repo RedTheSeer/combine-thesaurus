@@ -37,6 +37,7 @@ fn onset_ok(c: &[Ph]) -> bool {
         ["s", x] => matches!(x, "p" | "t" | "k" | "m" | "n" | "l" | "w"),
         ["t" | "d" | "θ", "l"] => false,
         [x, y] => liquid(y) && !liquid(x) && !matches!(x, "ŋ" | "tʃ" | "dʒ" | "h" | "z" | "ð") && (y != "w" || matches!(x, "t" | "k" | "d" | "ɡ")) && (!matches!(x, "m" | "n" | "v") || y == "j"),
+        ["s", "t", "l"] => false,
         ["s", "p" | "t" | "k", y] => liquid(y),
         _ => false,
     }

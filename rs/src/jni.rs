@@ -1,5 +1,5 @@
 //! The door between Rust and Android. Two functions, bytes in and bytes out.
-use crate::{db::Db, pair};
+use crate::{db::Db, mine, pair};
 use alloc::{string::String, vec, vec::Vec};
 use core::ffi::c_void;
 
@@ -23,13 +23,16 @@ unsafe fn give(e: Env, s: &str) -> Obj {
 /// # Safety
 /// Called by the JVM with a valid environment and a direct buffer that outlives the call.
 #[no_mangle]
-pub unsafe extern "system" fn Java_app_combine_Engine_pair(e: Env, _c: Obj, buf: Obj, a: Obj, b: Obj, seed: i32) -> Obj {
+pub unsafe extern "system" fn Java_app_combine_Engine_pair(e: Env, _c: Obj, buf: Obj, a: Obj, b: Obj, seed: i32, own: Obj) -> Obj {
     let p = call!(e, 230, fn(Obj) -> *const u8, buf);
     let n = call!(e, 231, fn(Obj) -> i64, buf);
     let out = if p.is_null() || n < 16 { String::from("{\"broken\":1}") } else {
         let d = core::slice::from_raw_parts(p, n as usize);
         let (a, b) = (read(e, a), read(e, b));
-        match Db::open(d) { Some(db) => pair::pair(&db, &String::from_utf8_lossy(&a), &String::from_utf8_lossy(&b), seed as u32), None => String::from("{\"broken\":1}") }
+        match Db::open(d) { Some(db) => {
+            let own = mine::read(&db, &String::from_utf8_lossy(&read(e, own)));
+            pair::pair(&db.with(&own), &String::from_utf8_lossy(&a), &String::from_utf8_lossy(&b), seed as u32)
+        } None => String::from("{\"broken\":1}") }
     };
     give(e, &out)
 }
